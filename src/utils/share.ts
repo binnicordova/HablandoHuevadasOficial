@@ -4,13 +4,13 @@ import {Platform, Share} from "react-native";
 import {COPY} from "@/constants/copy";
 import {
     SHARE_CAMPAIGN,
+    SHARE_SITE_URL,
     STORE_URL_ANDROID,
     STORE_URL_IOS,
 } from "@/constants/env";
 import type {CatalogItem} from "@/models/video";
 import {displayTitle} from "@/utils/format";
 import {successFeedback} from "@/utils/haptics";
-import {watchUrl} from "@/utils/youtube";
 
 export type ShareSource =
     | "home"
@@ -19,7 +19,8 @@ export type ShareSource =
     | "detail"
     | "favorites"
     | "streak"
-    | "promo";
+    | "promo"
+    | "chat_gate";
 
 /**
  * Store link tagged with the campaign + the clip that produced the share, so
@@ -44,16 +45,18 @@ export const storeUrl = (source: ShareSource, contentId?: string): string => {
 export const deepLink = (id: string): string =>
     Linking.createURL(`/video/${id}`);
 
+/**
+ * The episode's landing page. It works for everyone: it plays the clip, opens
+ * the app when installed and otherwise sends to Play with the episode in the
+ * install referrer. `s` is the surface, kept for attribution.
+ */
+export const shareLink = (id: string, source: ShareSource): string =>
+    `${SHARE_SITE_URL}/video/${encodeURIComponent(id)}?s=${source}`;
+
 export const buildShareMessage = (
     item: CatalogItem,
     source: ShareSource = "player"
-): string => {
-    return COPY.share.message(
-        displayTitle(item),
-        watchUrl(item.id, item.kind),
-        storeUrl(source, item.id)
-    );
-};
+): string => COPY.share.message(displayTitle(item), shareLink(item.id, source));
 
 /**
  * Opens the OS share sheet. The user picks the destination and confirms there,
@@ -68,7 +71,7 @@ export const shareVideo = async (
             {
                 message: buildShareMessage(item, source),
                 ...(Platform.OS === "ios"
-                    ? {url: watchUrl(item.id, item.kind)}
+                    ? {url: shareLink(item.id, source)}
                     : {}),
             },
             {dialogTitle: COPY.share.sheetTitle}

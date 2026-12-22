@@ -30,7 +30,17 @@ export type AnalyticsEvent =
     | {name: "chat_failed"; reason: string}
     | {name: "chat_refused"}
     | {name: "chat_audio_play"; speaker: string}
-    | {name: "chat_report"; speaker: string};
+    | {name: "chat_report"; speaker: string}
+    /* Share gate and install attribution (see src/shareLoop). */
+    | {name: "chat_gate_shown"}
+    | {name: "chat_gate_share"; channel: string; shared: boolean}
+    | {name: "chat_unlocked"; via: "share" | "legacy"}
+    | {
+          name: "install_referrer";
+          videoId: string | null;
+          medium: string | null;
+          opened: boolean;
+      };
 
 export type AnalyticsRecord = AnalyticsEvent & {at: number};
 

@@ -1,5 +1,5 @@
 import type {CatalogItem} from "@/models/video";
-import {buildShareMessage, storeUrl} from "@/utils/share";
+import {buildShareMessage, shareLink, storeUrl} from "@/utils/share";
 
 jest.mock("expo-clipboard", () => ({setStringAsync: jest.fn()}));
 jest.mock("expo-linking", () => ({
@@ -18,13 +18,14 @@ const item: CatalogItem = {
 };
 
 describe("share", () => {
-    it("puts the playable clip and the store link in every message", () => {
+    it("sends one link: the episode page, tagged with the surface", () => {
         const message = buildShareMessage(item, "player");
         expect(message).toContain("EL KEKE MÁS SECO");
         expect(message).toContain(
-            "https://www.youtube.com/watch?v=UOGCSLbFIkE"
+            "https://hablandohuevadass.web.app/video/UOGCSLbFIkE?s=player"
         );
-        expect(message).toMatch(/play\.google\.com|apps\.apple\.com/);
+        // One link means one WhatsApp preview card, and it is ours.
+        expect(message.match(/https:\/\//g)).toHaveLength(1);
     });
 
     it("tags the store link so installs can be attributed to the clip", () => {
@@ -36,8 +37,12 @@ describe("share", () => {
         expect(url).toContain(`utm_content=${item.id}`);
     });
 
-    it("uses the shorts URL shape for shorts", () => {
-        const message = buildShareMessage({...item, kind: "short"}, "shorts");
-        expect(message).toContain("https://www.youtube.com/shorts/UOGCSLbFIkE");
+    it("links shorts and the chat gate through the same page", () => {
+        expect(buildShareMessage({...item, kind: "short"}, "shorts")).toContain(
+            "/video/UOGCSLbFIkE?s=shorts"
+        );
+        expect(shareLink(item.id, "chat_gate")).toBe(
+            "https://hablandohuevadass.web.app/video/UOGCSLbFIkE?s=chat_gate"
+        );
     });
 });

@@ -49,7 +49,12 @@ export const CHAT_AVAILABLE =
  * in-flight bits, who is recording and the banner line, are screen state and
  * start clean every launch.
  */
-export const useChat = () => {
+type UseChatOptions = {
+    /** Called once per message that got at least one voice reply. */
+    onAnswered?: () => void;
+};
+
+export const useChat = ({onAnswered}: UseChatOptions = {}) => {
     const [messages, setMessages] = useAtom(chatMessagesAtom);
     const [voices, setVoices] = useAtom(cachedVoicesAtom);
     const [selectedIds, setSelectedIds] = useAtom(selectedVoiceIdsAtom);
@@ -60,6 +65,9 @@ export const useChat = () => {
     const alive = useRef(true);
     const latest = useRef(messages);
     latest.current = messages;
+    // A ref, so a new callback each render does not rebuild `exchange`.
+    const answered = useRef(onAnswered);
+    answered.current = onAnswered;
 
     const {voiceApi, writer, audio} = useMemo(
         () => ({
@@ -154,6 +162,7 @@ export const useChat = () => {
                     replies: result.replies,
                     ms: Date.now() - startedAt,
                 });
+                if (result.replies > 0) answered.current?.();
                 const {kept, dropped} = trimMessages(latest.current);
                 if (dropped.length > 0) {
                     setMessages(kept);

@@ -23,6 +23,10 @@ type StorageIdType = {
     chatVoices: string;
     /** Which personajes the user is chatting with. */
     chatSelection: string;
+    /** The chat's share gate: free messages used, unlocked or not. */
+    chatGate: string;
+    /** Set once the install referrer was read, so it is never read twice. */
+    installReferrer: string;
 };
 
 export const STORAGE_ID: StorageIdType = {
@@ -38,4 +42,6 @@ export const STORAGE_ID: StorageIdType = {
     chatInstall: "hh.chatInstall.v1",
     chatVoices: "hh.chatVoices.v1",
     chatSelection: "hh.chatSelection.v1",
+    chatGate: "hh.chatGate.v1",
+    installReferrer: "hh.installReferrer.v1",
 };

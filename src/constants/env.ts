@@ -19,6 +19,13 @@ export const CHANNEL_URL = "https://www.youtube.com/@HablandoHuevadas";
 export const SHARE_CAMPAIGN = "app_share";
 
 /**
+ * Every shared episode links to its page on Firebase Hosting
+ * (`<site>/video/<id>`, served by the `shareLink` function). The page plays
+ * the episode, gives WhatsApp a preview, and hands off to the app or to Play.
+ */
+export const SHARE_SITE_URL = "https://hablandohuevadass.web.app";
+
+/**
  * Text-to-speech service (the `voiceApi` Firebase function). Empty means the
  * chat tab shows its "coming soon" state instead of failing on every message.
  * Looks like https://us-east1-<project>.cloudfunctions.net/voiceApi

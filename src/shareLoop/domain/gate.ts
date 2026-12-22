@@ -1,6 +1,6 @@
 /**
- * The chat's share gate: a few answered messages free, then one share of the
- * latest episode unlocks the chat for good.
+ * The chat's share gate: a few answered messages free, then one share (the
+ * latest episode from the card, or any voice note) unlocks the chat for good.
  *
  * Value first. The hook is hearing Jorge and Ricardo answer *you*; asking for
  * a favour before that lands is the share modal the product audit removed.

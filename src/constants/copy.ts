@@ -74,15 +74,15 @@ export const COPY = {
      */
     chatGate: {
         title: "Sigue hablando con los patas",
-        body: "Pásale el último episodio a alguien y el chat queda libre para siempre. Gratis, sin cuentas.",
+        body: "Pásale el último episodio, o uno de sus audios, a alguien y el chat queda libre para siempre. Gratis, sin cuentas.",
         previewHint: "Lo ven al toque, sin instalar nada.",
         whatsapp: "Mándalo al grupo",
         other: "Otras apps",
         a11yCard: "Comparte el último episodio para seguir chateando",
         freeLeft: (left: number) =>
             left === 1
-                ? "Te queda 1 mensaje gratis. Después compartes un episodio y sigues."
-                : `Te quedan ${left} mensajes gratis. Después compartes un episodio y sigues.`,
+                ? "Te queda 1 mensaje gratis. Después compartes un audio o un episodio y sigues."
+                : `Te quedan ${left} mensajes gratis. Después compartes un audio o un episodio y sigues.`,
         unlocked: "Listo, chat libre. Gracias por pasar la voz.",
         shareFailed: "No se abrió para compartir. Intenta otra vez.",
     },

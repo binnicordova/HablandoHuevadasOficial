@@ -1,5 +1,11 @@
 import {useState} from "react";
-import {ActivityIndicator, Pressable, StyleSheet, View} from "react-native";
+import {
+    type AccessibilityActionEvent,
+    ActivityIndicator,
+    Pressable,
+    StyleSheet,
+    View,
+} from "react-native";
 import {type ChatMessage, noteFileOf} from "@/chat/domain/message";
 import {formatDuration} from "@/chat/presentation/format";
 import {voiceTint} from "@/chat/presentation/voiceTint";
@@ -34,6 +40,37 @@ export const VoiceNoteBubble = ({
     const [showText, setShowText] = useState(false);
     const [sharing, setSharing] = useState(false);
     const canShare = onShare !== undefined && noteFileOf(message) !== null;
+    const playLabel = active && playing ? COPY.chat.pause : COPY.chat.play;
+
+    const share = async () => {
+        if (sharing || !onShare) return;
+        tapFeedback();
+        setSharing(true);
+        try {
+            await onShare(message);
+        } finally {
+            setSharing(false);
+        }
+    };
+
+    // The bubble is one element to VoiceOver and TalkBack (it carries the
+    // long-press report), so what its buttons do is offered as its actions.
+    const a11yActions = [
+        {name: "activate", label: playLabel},
+        {
+            name: "transcript",
+            label: showText ? COPY.chat.hideText : COPY.chat.showText,
+        },
+        ...(canShare ? [{name: "share", label: COPY.chat.share}] : []),
+        {name: "longpress", label: COPY.chat.report},
+    ];
+    const onA11yAction = (event: AccessibilityActionEvent) => {
+        const action = event.nativeEvent.actionName;
+        if (action === "activate") onToggle(message);
+        else if (action === "transcript") setShowText((v) => !v);
+        else if (action === "share") void share();
+        else if (action === "longpress") onReport(message);
+    };
     const tint = voiceTint(message.speaker, colors);
     const name =
         message.name ??
@@ -50,6 +87,8 @@ export const VoiceNoteBubble = ({
                 onLongPress={() => onReport(message)}
                 delayLongPress={450}
                 accessibilityHint={COPY.chat.report}
+                accessibilityActions={a11yActions}
+                onAccessibilityAction={onA11yAction}
                 style={[
                     styles.bubble,
                     {
@@ -69,7 +108,7 @@ export const VoiceNoteBubble = ({
                         }}
                         hitSlop={HIT_SLOP}
                         accessibilityRole="button"
-                        accessibilityLabel={`${active && playing ? COPY.chat.pause : COPY.chat.play}, ${name}`}
+                        accessibilityLabel={`${playLabel}, ${name}`}
                         style={[styles.playButton, {backgroundColor: tint}]}
                     >
                         <Icon
@@ -113,16 +152,7 @@ export const VoiceNoteBubble = ({
                     </Pressable>
                     {canShare ? (
                         <Pressable
-                            onPress={async () => {
-                                if (sharing || !onShare) return;
-                                tapFeedback();
-                                setSharing(true);
-                                try {
-                                    await onShare(message);
-                                } finally {
-                                    setSharing(false);
-                                }
-                            }}
+                            onPress={share}
                             hitSlop={HIT_SLOP}
                             disabled={sharing}
                             accessibilityRole="button"

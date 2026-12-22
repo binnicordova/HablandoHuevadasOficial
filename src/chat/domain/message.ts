@@ -27,6 +27,18 @@ export type ChatMessage = {
 export const isFromVoice = (message: ChatMessage): boolean =>
     message.speaker !== "user";
 
+const NOTE_FILE = /^[0-9a-f]{64}\.m4a$/;
+
+/**
+ * The server's name for a voice note (`<sha256>.m4a`), read off the local
+ * copy, which keeps that name (see fileAudioStore). Null when there is none.
+ */
+export const noteFileOf = (message: ChatMessage): string | null => {
+    if (!isFromVoice(message) || !message.audioUri) return null;
+    const name = message.audioUri.split("/").pop() ?? "";
+    return NOTE_FILE.test(name) ? name : null;
+};
+
 export const normalizeDraft = (draft: string): string =>
     draft.replace(/\s+/g, " ").trim();
 

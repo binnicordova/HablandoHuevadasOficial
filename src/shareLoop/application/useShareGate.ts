@@ -96,6 +96,17 @@ export const useShareGate = () => {
         [setRecord]
     );
 
+    /**
+     * Any share out of the chat counts, the gate card's episode or a voice
+     * note: both put a link to the app in front of someone new.
+     */
+    const markShared = useCallback(() => {
+        if (store.get(chatGateAtom).unlocked) return;
+        setRecord((prev) => unlockGate(prev, "share"));
+        track({name: "chat_unlocked", via: "share"});
+        if (alive.current) setJustUnlocked(true);
+    }, [store, setRecord]);
+
     const share = useCallback(
         async (channel: GateChannel): Promise<boolean> => {
             if (!episode) return false;
@@ -111,13 +122,11 @@ export const useShareGate = () => {
                 channel,
                 surface: "chat_gate",
             });
-            setRecord((prev) => unlockGate(prev, "share"));
-            track({name: "chat_unlocked", via: "share"});
-            if (alive.current) setJustUnlocked(true);
+            markShared();
             return true;
         },
-        [episode, setRecord]
+        [episode, markShared]
     );
 
-    return {view, episode, justUnlocked, onAnswered, share};
+    return {view, episode, justUnlocked, onAnswered, share, markShared};
 };

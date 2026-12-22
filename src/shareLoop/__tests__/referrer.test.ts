@@ -12,7 +12,7 @@ describe("install referrer", () => {
             parseInstallReferrer(
                 `utm_source=app_share&utm_medium=chat_gate&utm_content=${ID}`
             )
-        ).toEqual({videoId: ID, medium: "chat_gate"});
+        ).toEqual({kind: "video", videoId: ID, medium: "chat_gate"});
     });
 
     it("accepts the referrer still URL-encoded or as a full URL", () => {
@@ -21,13 +21,21 @@ describe("install referrer", () => {
                 encodeURIComponent(
                     `utm_source=app_share&utm_medium=player&utm_content=${ID}`
                 )
-            )?.videoId
-        ).toBe(ID);
+            )
+        ).toMatchObject({videoId: ID});
         expect(
             parseInstallReferrer(
                 `https://x.test/?utm_source=app_share&utm_content=${ID}`
             )
-        ).toEqual({videoId: ID, medium: null});
+        ).toEqual({kind: "video", videoId: ID, medium: null});
+    });
+
+    it("sends installs from a shared voice note to the chat", () => {
+        expect(
+            parseInstallReferrer(
+                "utm_source=app_share&utm_medium=voice_note&utm_content=chat"
+            )
+        ).toEqual({kind: "chat", medium: "voice_note"});
     });
 
     it("ignores organic installs, other campaigns and bad ids", () => {

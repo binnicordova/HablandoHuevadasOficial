@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {Readable} from "node:stream";
 import type {AppDeps} from "../http/app";
-import type {BlobStore} from "../services/blobs";
+import type {BlobStore, WriteOptions} from "../services/blobs";
 import {MemoryRateLimiter} from "../services/limits";
 import type {TtsClient} from "../services/tts";
 import {StorageVoiceRegistry} from "../services/voices";
@@ -9,6 +9,7 @@ import type {SynthesisResult} from "../types";
 
 export class FakeBlobs implements BlobStore {
     readonly files = new Map<string, Buffer>();
+    readonly types = new Map<string, WriteOptions>();
 
     put(path: string, contents: string | Buffer = "x") {
         this.files.set(path, Buffer.from(contents));
@@ -21,6 +22,15 @@ export class FakeBlobs implements BlobStore {
 
     async read(path: string) {
         return this.files.get(path) ?? null;
+    }
+
+    async write(
+        path: string,
+        contents: Buffer | string,
+        options: WriteOptions
+    ) {
+        this.files.set(path, Buffer.from(contents));
+        this.types.set(path, options);
     }
 
     async stream(path: string) {

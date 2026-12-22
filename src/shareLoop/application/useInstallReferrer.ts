@@ -19,7 +19,8 @@ let ranThisLaunch = false;
 
 /**
  * Deferred deep link, without a third party: someone who installs from a
- * shared episode's page lands on that episode, not on a generic home.
+ * shared episode's page lands on that episode, and from a shared voice note
+ * in the chat, not on a generic home.
  *
  * The landing page puts the episode in Play's `referrer`; Play hands it back
  * on the first launch. Runs once per install, only within a day of it, and
@@ -43,6 +44,16 @@ export const useInstallReferrer = () => {
 
             if (!isFreshInstall(await readInstallTime(), Date.now())) return;
             const referred = parseInstallReferrer(await readInstallReferrer());
+            if (referred?.kind === "chat") {
+                track({
+                    name: "install_referrer",
+                    videoId: null,
+                    medium: referred.medium,
+                    opened: true,
+                });
+                router.navigate(PATHS.CHAT);
+                return;
+            }
             const item = referred ? getItemById(referred.videoId) : undefined;
             track({
                 name: "install_referrer",

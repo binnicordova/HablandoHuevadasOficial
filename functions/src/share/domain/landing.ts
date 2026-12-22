@@ -23,15 +23,34 @@ export const parseVideoPath = (path: string): string | null => {
 export const sanitizeSurface = (value: unknown): string =>
     typeof value === "string" && SURFACE.test(value) ? value : "link";
 
+/** Where the app should land: an episode, the chat, or its default. */
+export type AppTarget = {kind: "video"; id: string} | {kind: "chat"} | null;
+
+const targetPath = (target: AppTarget): string =>
+    target?.kind === "video"
+        ? `video/${target.id}`
+        : target?.kind === "chat"
+          ? "chat"
+          : "";
+
+/** What the app reads back from `utm_content` after the install. */
+const targetContent = (target: AppTarget): string | null =>
+    target?.kind === "video"
+        ? target.id
+        : target?.kind === "chat"
+          ? "chat"
+          : null;
+
 /**
- * Play link that carries the episode through the install: the app reads
+ * Play link that carries the target through the install: the app reads
  * `utm_content` from the install referrer on first launch and opens it.
  */
-export const playStoreUrl = (id: string | null, surface: string): string => {
+export const playStoreUrlFor = (target: AppTarget, surface: string): string => {
+    const content = targetContent(target);
     const referrer = [
         `utm_source=${SHARE_CAMPAIGN}`,
         `utm_medium=${surface}`,
-        id ? `utm_content=${id}` : null,
+        content ? `utm_content=${content}` : null,
     ]
         .filter(Boolean)
         .join("&");
@@ -39,15 +58,23 @@ export const playStoreUrl = (id: string | null, surface: string): string => {
 };
 
 /**
- * Chrome intent: opens the installed app on the episode, or falls back to
+ * Chrome intent: opens the installed app on the target, or falls back to
  * the Play listing when it is not installed. It goes through the custom
  * scheme because builds before this page existed claim no https host here.
  */
-export const appIntentUrl = (id: string | null, surface: string): string => {
-    const path = id ? `video/${id}` : "";
-    const fallback = encodeURIComponent(playStoreUrl(id, surface));
-    return `intent://${path}#Intent;scheme=${APP_SCHEME};package=${ANDROID_PACKAGE};S.browser_fallback_url=${fallback};end`;
+export const appIntentUrlFor = (target: AppTarget, surface: string): string => {
+    const fallback = encodeURIComponent(playStoreUrlFor(target, surface));
+    return `intent://${targetPath(target)}#Intent;scheme=${APP_SCHEME};package=${ANDROID_PACKAGE};S.browser_fallback_url=${fallback};end`;
 };
+
+const videoTarget = (id: string | null): AppTarget =>
+    id ? {kind: "video", id} : null;
+
+export const playStoreUrl = (id: string | null, surface: string): string =>
+    playStoreUrlFor(videoTarget(id), surface);
+
+export const appIntentUrl = (id: string | null, surface: string): string =>
+    appIntentUrlFor(videoTarget(id), surface);
 
 export const escapeHtml = (value: string): string =>
     value
@@ -80,7 +107,7 @@ export const COPY = {
     missingBody: "El enlace está roto, pero la app tiene todo lo demás.",
 } as const;
 
-const STYLE = `
+export const STYLE = `
 *{box-sizing:border-box}
 body{margin:0;background:#0B0B0E;color:#F4F4F0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
 main{max-width:480px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}

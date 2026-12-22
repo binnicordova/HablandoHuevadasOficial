@@ -60,6 +60,12 @@ export const COPY = {
         report: "Reportar este audio",
         reportSent: "Gracias. Lo revisamos.",
         reportFailed: "No se pudo enviar el reporte. Intenta luego.",
+        share: "Compartir",
+        shareA11y: (name: string) => `Compartir este audio de ${name}`,
+        shareUnavailable:
+            "Este audio es de antes y no se puede compartir. Prueba con uno nuevo.",
+        shareOffline: "Sin conexión. Intenta compartirlo en un rato.",
+        shareFailed: "No se pudo compartir el audio. Intenta otra vez.",
     },
 
     /**
@@ -465,6 +471,9 @@ export const COPY = {
          */
         message: (title: string, link: string) =>
             `😂 "${title}"\n\nMíralo acá 👉 ${link}`,
+        /** "(voz IA)" stays in the text: the audio is generated, say so. */
+        voiceNote: (name: string, link: string) =>
+            `🎙️ ${name} me respondió con un audio 😂 (voz IA)\n\nEscúchalo 👉 ${link}`,
     },
 
     promo: {

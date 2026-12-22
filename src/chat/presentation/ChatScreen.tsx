@@ -133,6 +133,25 @@ export const ChatScreen = () => {
         [chat]
     );
 
+    const shareNote = useCallback(
+        async (message: ChatMessage) => {
+            const outcome = await chat.shareNote(message);
+            if (outcome === "shared") {
+                gate.markShared();
+                return;
+            }
+            if (outcome === "cancelled") return;
+            Alert.alert(
+                outcome === "unavailable"
+                    ? COPY.chat.shareUnavailable
+                    : outcome === "offline"
+                      ? COPY.chat.shareOffline
+                      : COPY.chat.shareFailed
+            );
+        },
+        [chat, gate]
+    );
+
     const confirmReport = useCallback(
         (message: ChatMessage) =>
             Alert.alert(COPY.chat.report, undefined, [
@@ -173,6 +192,7 @@ export const ChatScreen = () => {
                     progress={playback.progress}
                     onToggle={playback.toggle}
                     onReport={confirmReport}
+                    onShare={shareNote}
                 />
             ) : (
                 <UserBubble message={item} onRetry={retry} />
@@ -180,6 +200,7 @@ export const ChatScreen = () => {
         [
             retry,
             confirmReport,
+            shareNote,
             playback.currentId,
             playback.playing,
             playback.progress,

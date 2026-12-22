@@ -31,6 +31,7 @@ export type AnalyticsEvent =
     | {name: "chat_refused"}
     | {name: "chat_audio_play"; speaker: string}
     | {name: "chat_report"; speaker: string}
+    | {name: "voice_share"; speaker: string; outcome: string}
     /* Share gate and install attribution (see src/shareLoop). */
     | {name: "chat_gate_shown"}
     | {name: "chat_gate_share"; channel: string; shared: boolean}

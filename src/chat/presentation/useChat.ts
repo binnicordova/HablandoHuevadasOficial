@@ -6,6 +6,7 @@ import {
     isFromVoice,
     newMessageId,
     normalizeDraft,
+    noteFileOf,
     toHistory,
     trimMessages,
 } from "@/chat/domain/message";
@@ -30,6 +31,14 @@ import {
     VOICE_API_URL,
 } from "@/constants/env";
 import {track} from "@/services/analytics";
+import {shareVoiceNote} from "@/utils/share";
+
+export type ShareNoteOutcome =
+    | "shared"
+    | "cancelled"
+    | "unavailable"
+    | "offline"
+    | "failed";
 
 const FAILURE_COPY = {
     offline: COPY.chat.offline,
@@ -217,6 +226,33 @@ export const useChat = ({onAnswered}: UseChatOptions = {}) => {
         await audio.clear();
     }, [audio, setMessages]);
 
+    /**
+     * Publishes the note, then opens the share sheet with its link. The
+     * outcome tells the screen what to say; "cancelled" needs no word.
+     */
+    const shareNote = useCallback(
+        async (message: ChatMessage): Promise<ShareNoteOutcome> => {
+            const file = noteFileOf(message);
+            let outcome: ShareNoteOutcome;
+            if (!file) {
+                outcome = "unavailable";
+            } else {
+                const published = await voiceApi.share(file);
+                outcome = published.ok
+                    ? (await shareVoiceNote(
+                          message.name ?? message.speaker,
+                          published.id
+                      ))
+                        ? "shared"
+                        : "cancelled"
+                    : published.reason;
+            }
+            track({name: "voice_share", speaker: message.speaker, outcome});
+            return outcome;
+        },
+        [voiceApi]
+    );
+
     const report = useCallback(
         async (message: ChatMessage): Promise<boolean> => {
             if (!isFromVoice(message)) return false;
@@ -247,5 +283,6 @@ export const useChat = ({onAnswered}: UseChatOptions = {}) => {
         retry,
         clear,
         report,
+        shareNote,
     };
 };

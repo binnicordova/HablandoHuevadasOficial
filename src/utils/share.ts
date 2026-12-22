@@ -53,6 +53,33 @@ export const deepLink = (id: string): string =>
 export const shareLink = (id: string, source: ShareSource): string =>
     `${SHARE_SITE_URL}/video/${encodeURIComponent(id)}?s=${source}`;
 
+/** A published voice note's page (see functions/src/share/domain/notePage). */
+export const voiceNoteLink = (id: string): string =>
+    `${SHARE_SITE_URL}/nota/${encodeURIComponent(id)}?s=voice_note`;
+
+/**
+ * Shares a published voice note as a link, never as a bare audio file: the
+ * page keeps the "voz IA" label attached however far it is forwarded, and it
+ * is where a listener can try the chat.
+ */
+export const shareVoiceNote = async (
+    name: string,
+    id: string
+): Promise<boolean> => {
+    const link = voiceNoteLink(id);
+    try {
+        const result = await Share.share(
+            {message: COPY.share.voiceNote(name, link)},
+            {dialogTitle: COPY.share.sheetTitle}
+        );
+        const shared = result.action === Share.sharedAction;
+        if (shared) successFeedback();
+        return shared;
+    } catch {
+        return false;
+    }
+};
+
 export const buildShareMessage = (
     item: CatalogItem,
     source: ShareSource = "player"
@@ -68,12 +95,9 @@ export const shareVideo = async (
 ): Promise<boolean> => {
     try {
         const result = await Share.share(
-            {
-                message: buildShareMessage(item, source),
-                ...(Platform.OS === "ios"
-                    ? {url: shareLink(item.id, source)}
-                    : {}),
-            },
+            // The link is in the message. Passing it again as `url` makes
+            // iOS hand it over twice (WhatsApp shows both).
+            {message: buildShareMessage(item, source)},
             {dialogTitle: COPY.share.sheetTitle}
         );
         const shared = result.action === Share.sharedAction;

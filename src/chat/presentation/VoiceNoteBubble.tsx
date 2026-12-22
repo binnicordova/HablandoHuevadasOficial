@@ -1,6 +1,6 @@
 import {useState} from "react";
-import {Pressable, StyleSheet, View} from "react-native";
-import type {ChatMessage} from "@/chat/domain/message";
+import {ActivityIndicator, Pressable, StyleSheet, View} from "react-native";
+import {type ChatMessage, noteFileOf} from "@/chat/domain/message";
 import {formatDuration} from "@/chat/presentation/format";
 import {voiceTint} from "@/chat/presentation/voiceTint";
 import {Icon} from "@/components/Icon/Icon";
@@ -17,6 +17,8 @@ type Props = {
     progress: number;
     onToggle: (message: ChatMessage) => void;
     onReport: (message: ChatMessage) => void;
+    /** Shares the note as a link; resolves when the share sheet is done. */
+    onShare?: (message: ChatMessage) => Promise<void>;
 };
 
 export const VoiceNoteBubble = ({
@@ -26,9 +28,12 @@ export const VoiceNoteBubble = ({
     progress,
     onToggle,
     onReport,
+    onShare,
 }: Props) => {
     const colors = useTheme();
     const [showText, setShowText] = useState(false);
+    const [sharing, setSharing] = useState(false);
+    const canShare = onShare !== undefined && noteFileOf(message) !== null;
     const tint = voiceTint(message.speaker, colors);
     const name =
         message.name ??
@@ -95,16 +100,51 @@ export const VoiceNoteBubble = ({
                         </Text>
                     </View>
                 </View>
-                <Pressable
-                    onPress={() => setShowText((v) => !v)}
-                    hitSlop={HIT_SLOP}
-                    accessibilityRole="button"
-                    accessibilityState={{expanded: showText}}
-                >
-                    <Text variant="caption" tone="faint">
-                        {showText ? COPY.chat.hideText : COPY.chat.showText}
-                    </Text>
-                </Pressable>
+                <View style={styles.actions}>
+                    <Pressable
+                        onPress={() => setShowText((v) => !v)}
+                        hitSlop={HIT_SLOP}
+                        accessibilityRole="button"
+                        accessibilityState={{expanded: showText}}
+                    >
+                        <Text variant="caption" tone="faint">
+                            {showText ? COPY.chat.hideText : COPY.chat.showText}
+                        </Text>
+                    </Pressable>
+                    {canShare ? (
+                        <Pressable
+                            onPress={async () => {
+                                if (sharing || !onShare) return;
+                                tapFeedback();
+                                setSharing(true);
+                                try {
+                                    await onShare(message);
+                                } finally {
+                                    setSharing(false);
+                                }
+                            }}
+                            hitSlop={HIT_SLOP}
+                            disabled={sharing}
+                            accessibilityRole="button"
+                            accessibilityLabel={COPY.chat.shareA11y(name)}
+                            accessibilityState={{busy: sharing}}
+                            style={styles.share}
+                        >
+                            {sharing ? (
+                                <ActivityIndicator size="small" color={tint} />
+                            ) : (
+                                <Icon
+                                    name="share-variant"
+                                    size={16}
+                                    color={tint}
+                                />
+                            )}
+                            <Text variant="caption" style={{color: tint}}>
+                                {COPY.chat.share}
+                            </Text>
+                        </Pressable>
+                    ) : null}
+                </View>
                 {showText ? (
                     <Text variant="body" style={styles.transcript}>
                         {message.text}
@@ -156,4 +196,11 @@ const styles = StyleSheet.create({
     trackBase: {height: 4, borderRadius: RADII.pill, overflow: "hidden"},
     trackFill: {height: 4, borderRadius: RADII.pill},
     transcript: {paddingTop: SPACE.xxs},
+    actions: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: SPACE.sm,
+    },
+    share: {flexDirection: "row", alignItems: "center", gap: SPACE.xxs},
 });

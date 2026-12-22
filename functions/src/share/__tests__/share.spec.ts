@@ -13,9 +13,22 @@ import {
     renderLanding,
     sanitizeSurface,
 } from "../domain/landing";
+import {
+    NOTE_COPY,
+    parseNotePath,
+    previewText,
+    renderNotePage,
+} from "../domain/notePage";
 import {createShareApp, type ShareOpen} from "../http/app";
 
 const ID = "UOGCSLbFIkE";
+const NOTE_HASH = "f".repeat(64);
+const NOTE = {
+    voice: "ricardo-sample",
+    name: "Ricardo",
+    text: "Oe causa <b>ya fue</b>",
+    sharedAt: "2026-12-22T00:00:00Z",
+};
 const SHORT_ID = "abcdefghijk";
 
 const catalog = indexCatalog({
@@ -150,6 +163,9 @@ describe("shareLink app", () => {
         const opens: ShareOpen[] = [];
         const server = createShareApp({
             loadCatalog: async () => index,
+            loadNote: async (hash) => (hash === NOTE_HASH ? NOTE : null),
+            noteAudioUrl: (hash) =>
+                `https://firebasestorage.googleapis.com/a/${hash}.m4a`,
             log: (entry) => opens.push(entry),
         }).listen(0);
         close = () => server.close();
@@ -192,5 +208,70 @@ describe("shareLink app", () => {
         const {get} = serve();
         expect((await get(`/video/${ID}`, {method: "HEAD"})).status).toBe(200);
         expect((await get(`/video/${ID}`, {method: "POST"})).status).toBe(405);
+    });
+
+    it("serves a shared voice note with its own CSP", async () => {
+        const {get, opens} = serve();
+        const res = await get(`/nota/${NOTE_HASH}?s=voice_note`);
+        expect(res.status).toBe(200);
+        const csp = res.headers.get("content-security-policy") ?? "";
+        expect(csp).toContain(
+            "media-src https://firebasestorage.googleapis.com"
+        );
+        expect(csp).not.toContain("frame-src");
+        expect(await res.text()).toContain(`/a/${NOTE_HASH}.m4a`);
+        expect(opens).toEqual([
+            {kind: "note", id: NOTE_HASH, surface: "voice_note", found: true},
+        ]);
+    });
+
+    it("answers an unknown or malformed note with a 404 page", async () => {
+        const {get} = serve();
+        expect((await get(`/nota/${"0".repeat(64)}`)).status).toBe(404);
+        expect((await get("/nota/../../voices")).status).toBe(404);
+        expect((await get("/nota")).status).toBe(404);
+    });
+});
+
+describe("voice note page", () => {
+    it("parses only content-hash paths", () => {
+        expect(parseNotePath(`/nota/${NOTE_HASH}`)).toBe(NOTE_HASH);
+        expect(parseNotePath(`/nota/${NOTE_HASH}/`)).toBe(NOTE_HASH);
+        expect(parseNotePath("/nota/abc")).toBeNull();
+        expect(parseNotePath(`/video/${NOTE_HASH}`)).toBeNull();
+    });
+
+    it("labels the audio as AI everywhere it shows, and escapes the text", () => {
+        const html = renderNotePage({
+            hash: NOTE_HASH,
+            note: NOTE,
+            audioUrl: "https://firebasestorage.googleapis.com/a.m4a",
+        });
+        expect(html).toContain(NOTE_COPY.disclosure);
+        expect(html).toContain(`>${NOTE_COPY.badge}<`);
+        expect(html).toContain("· Voz IA");
+        expect(html).not.toContain("<b>ya fue</b>");
+        expect(html).toContain("&lt;b&gt;ya fue&lt;/b&gt;");
+        expect(html).toContain('<meta name="robots" content="noindex">');
+    });
+
+    it("sends people to the chat, in the app or after installing", () => {
+        const html = renderNotePage({
+            hash: NOTE_HASH,
+            note: NOTE,
+            audioUrl: "https://firebasestorage.googleapis.com/a.m4a",
+        });
+        expect(html).toContain("intent://chat#Intent;");
+        expect(html).toContain(
+            encodeURIComponent("utm_medium=voice_note&utm_content=chat")
+        );
+        expect(html).toContain(NOTE_COPY.cta("Ricardo"));
+    });
+
+    it("keeps link previews to one line", () => {
+        expect(previewText("corto")).toBe("corto");
+        const long = previewText("a".repeat(300));
+        expect(long.length).toBe(110);
+        expect(long.endsWith("…")).toBe(true);
     });
 });

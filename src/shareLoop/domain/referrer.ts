@@ -8,7 +8,13 @@ import {isValidVideoId} from "@/utils/youtube";
  */
 export const REFERRER_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-export type ReferredOpen = {videoId: string; medium: string | null};
+/** Where a shared link wanted the new install to land. */
+export type ReferredOpen =
+    | {kind: "video"; videoId: string; medium: string | null}
+    | {kind: "chat"; medium: string | null};
+
+/** What a voice-note page puts in `utm_content`: open the chat. */
+export const CHAT_TARGET = "chat";
 
 const decode = (value: string): string => {
     try {
@@ -32,10 +38,10 @@ const parseQuery = (query: string): Map<string, string> => {
 };
 
 /**
- * The episode a share link carried through the Play install, if any. Play
- * hands back what the landing page put in `referrer`:
- * `utm_source=app_share&utm_medium=<surface>&utm_content=<videoId>`, possibly
- * still URL-encoded and possibly as a full URL.
+ * Where a share link wanted the install to land, if anywhere. Play hands back
+ * what the landing page put in `referrer`:
+ * `utm_source=app_share&utm_medium=<surface>&utm_content=<videoId | chat>`,
+ * possibly still URL-encoded and possibly as a full URL.
  */
 export const parseInstallReferrer = (
     raw: string | null | undefined
@@ -48,9 +54,11 @@ export const parseInstallReferrer = (
 
     const params = parseQuery(query);
     if (params.get("utm_source") !== SHARE_CAMPAIGN) return null;
-    const videoId = params.get("utm_content");
-    if (!isValidVideoId(videoId)) return null;
-    return {videoId, medium: params.get("utm_medium") || null};
+    const content = params.get("utm_content");
+    const medium = params.get("utm_medium") || null;
+    if (content === CHAT_TARGET) return {kind: "chat", medium};
+    if (!isValidVideoId(content)) return null;
+    return {kind: "video", videoId: content, medium};
 };
 
 export const isFreshInstall = (

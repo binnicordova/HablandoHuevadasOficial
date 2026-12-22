@@ -109,6 +109,7 @@ export const COPY = {
 
 export const STYLE = `
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:#0B0B0E;color:#F4F4F0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
 main{max-width:480px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:16px}
 .brand{font-weight:700;letter-spacing:.2px;color:#D4FF00;font-size:15px;margin:0}

@@ -8,9 +8,11 @@ import {
 import {
     appIntentUrl,
     escapeHtml,
+    LANDING_SCRIPT,
     parseVideoPath,
     playStoreUrl,
     renderLanding,
+    STYLE,
     sanitizeSurface,
 } from "../domain/landing";
 import {
@@ -266,6 +268,13 @@ describe("voice note page", () => {
             encodeURIComponent("utm_medium=voice_note&utm_content=chat")
         );
         expect(html).toContain(NOTE_COPY.cta("Ricardo"));
+    });
+
+    it("lets the iPhone script hide the app button", () => {
+        // .cta sets display:block, which beats the hidden attribute unless a
+        // rule says otherwise; the script hides the button with `hidden`.
+        expect(LANDING_SCRIPT).toContain("b.hidden=true");
+        expect(STYLE).toContain("[hidden]{display:none!important}");
     });
 
     it("keeps link previews to one line", () => {

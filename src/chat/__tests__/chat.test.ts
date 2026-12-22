@@ -194,6 +194,7 @@ const fakeVoiceApi = (
         },
         warm: async () => {},
         report: async () => {},
+        share: async () => ({ok: true, id: "f".repeat(64)}),
         ...over,
     };
 };

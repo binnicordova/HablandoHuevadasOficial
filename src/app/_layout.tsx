@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useNotification";
 import {useStreak} from "@/hooks/useStreak";
 import {configureObserve, withObserveRoot} from "@/services/observe";
+import {useInstallReferrer} from "@/shareLoop";
 import {styles} from "@/styles";
 import {useTheme} from "@/theme/colors";
 
@@ -44,6 +45,11 @@ const SessionBootstrap = () => {
      * opened — not only when the home tab happens to mount.
      */
     useNotifications();
+    /*
+     * First launch after installing from a shared episode's page: open that
+     * episode. Once per install, Android only (see src/shareLoop).
+     */
+    useInstallReferrer();
     return null;
 };
 

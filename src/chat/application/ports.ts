@@ -37,7 +37,17 @@ export interface VoiceApi {
     /** Wakes the voice service so a cold start overlaps with the user typing. */
     warm(): Promise<void>;
     report(entry: {speaker: string; text: string}): Promise<void>;
+    /**
+     * Publishes a voice note (`<hash>.m4a`) so it can be shared as a link.
+     * Never throws: sharing is an extra, not part of the conversation.
+     */
+    share(file: string): Promise<ShareNoteResult>;
 }
+
+/** `unavailable`: voiced before notes could be shared, or voice withdrawn. */
+export type ShareNoteResult =
+    | {ok: true; id: string}
+    | {ok: false; reason: "unavailable" | "offline" | "failed"};
 
 export interface AudioStore {
     /** Downloads a voice note and returns the local file URI. */

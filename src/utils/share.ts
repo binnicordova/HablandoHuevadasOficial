@@ -4,13 +4,13 @@ import {Platform, Share} from "react-native";
 import {COPY} from "@/constants/copy";
 import {
     SHARE_CAMPAIGN,
+    SHARE_SITE_URL,
     STORE_URL_ANDROID,
     STORE_URL_IOS,
 } from "@/constants/env";
 import type {CatalogItem} from "@/models/video";
 import {displayTitle} from "@/utils/format";
 import {successFeedback} from "@/utils/haptics";
-import {watchUrl} from "@/utils/youtube";
 
 export type ShareSource =
     | "home"
@@ -19,7 +19,8 @@ export type ShareSource =
     | "detail"
     | "favorites"
     | "streak"
-    | "promo";
+    | "promo"
+    | "chat_gate";
 
 /**
  * Store link tagged with the campaign + the clip that produced the share, so
@@ -44,16 +45,45 @@ export const storeUrl = (source: ShareSource, contentId?: string): string => {
 export const deepLink = (id: string): string =>
     Linking.createURL(`/video/${id}`);
 
+/**
+ * The episode's landing page. It works for everyone: it plays the clip, opens
+ * the app when installed and otherwise sends to Play with the episode in the
+ * install referrer. `s` is the surface, kept for attribution.
+ */
+export const shareLink = (id: string, source: ShareSource): string =>
+    `${SHARE_SITE_URL}/video/${encodeURIComponent(id)}?s=${source}`;
+
+/** A published voice note's page (see functions/src/share/domain/notePage). */
+export const voiceNoteLink = (id: string): string =>
+    `${SHARE_SITE_URL}/nota/${encodeURIComponent(id)}?s=voice_note`;
+
+/**
+ * Shares a published voice note as a link, never as a bare audio file: the
+ * page keeps the "voz IA" label attached however far it is forwarded, and it
+ * is where a listener can try the chat.
+ */
+export const shareVoiceNote = async (
+    name: string,
+    id: string
+): Promise<boolean> => {
+    const link = voiceNoteLink(id);
+    try {
+        const result = await Share.share(
+            {message: COPY.share.voiceNote(name, link)},
+            {dialogTitle: COPY.share.sheetTitle}
+        );
+        const shared = result.action === Share.sharedAction;
+        if (shared) successFeedback();
+        return shared;
+    } catch {
+        return false;
+    }
+};
+
 export const buildShareMessage = (
     item: CatalogItem,
     source: ShareSource = "player"
-): string => {
-    return COPY.share.message(
-        displayTitle(item),
-        watchUrl(item.id, item.kind),
-        storeUrl(source, item.id)
-    );
-};
+): string => COPY.share.message(displayTitle(item), shareLink(item.id, source));
 
 /**
  * Opens the OS share sheet. The user picks the destination and confirms there,
@@ -65,12 +95,9 @@ export const shareVideo = async (
 ): Promise<boolean> => {
     try {
         const result = await Share.share(
-            {
-                message: buildShareMessage(item, source),
-                ...(Platform.OS === "ios"
-                    ? {url: watchUrl(item.id, item.kind)}
-                    : {}),
-            },
+            // The link is in the message. Passing it again as `url` makes
+            // iOS hand it over twice (WhatsApp shows both).
+            {message: buildShareMessage(item, source)},
             {dialogTitle: COPY.share.sheetTitle}
         );
         const shared = result.action === Share.sharedAction;

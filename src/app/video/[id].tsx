@@ -1,5 +1,6 @@
 import {Redirect, useLocalSearchParams} from "expo-router";
 import {PATHS} from "@/constants/routes";
+import {getItemById} from "@/services/catalog";
 
 /**
  * `/video/:id` used to be its own pushed screen. The watch experience now
@@ -10,5 +11,9 @@ import {PATHS} from "@/constants/routes";
  */
 export default function VideoRedirect() {
     const {id} = useLocalSearchParams<{id: string}>();
-    return <Redirect href={id ? PATHS.VIDEO(id) : PATHS.HOME} />;
+    if (!id) return <Redirect href={PATHS.HOME} />;
+    // Shared shorts arrive here too (the landing page hands every share to
+    // /video/<id>); Inicio's player never loads a short, the Shorts feed does.
+    const isShort = getItemById(id)?.kind === "short";
+    return <Redirect href={isShort ? PATHS.SHORT(id) : PATHS.VIDEO(id)} />;
 }

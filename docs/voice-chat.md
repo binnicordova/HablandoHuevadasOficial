@@ -172,7 +172,13 @@ region that offers it, with quota) would make it near-instant.
   re-check before any ads, subscription or paid tier.
 - Written consent from every person whose voice is uploaded is a precondition; keep it
   outside the repo. The app says the voices are AI recreations (`COPY.chat.aiNotice`); keep
-  that line true, and delete `voices/<id>/` if consent is withdrawn.
+  that line true, and delete `voices/<id>/` if consent is withdrawn. That also stops new
+  shares of that voice (`POST /v1/share` answers 410).
+- Consent has to cover notes leaving the app: "Compartir" on a note publishes it under
+  `public/notes/<hash>.{m4a,json}` and shares `hablandohuevadass.web.app/nota/<hash>`. The page
+  says "Voz IA" in its title, a badge, a line under the audio and the link preview. If consent
+  is withdrawn, also delete every `public/notes/*.json` whose `voice` is that id, and its `.m4a`
+  (the page then answers 404).
 - Every note is tagged `AI-generated` in its m4a metadata.
 - Two filters: the app checks the user's message (hate, sexual content, minors, self-harm with
   Peru's 113 line, prompt injection) and what DeepSeek wrote; the service re-checks every line

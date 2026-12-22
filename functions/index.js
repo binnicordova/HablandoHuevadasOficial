@@ -5,6 +5,8 @@ const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {publishCatalog} = require("./publish");
 // Voice chat gateway (TypeScript, built to lib/ by `npm run build`).
 const voice = require("./lib/voice");
+// Landing page for shared links (TypeScript, built to lib/ as well).
+const share = require("./lib/share");
 
 initializeApp();
 
@@ -33,3 +35,4 @@ exports.publishCatalog = onSchedule(
 );
 
 exports.voiceApi = voice.voiceApi;
+exports.shareLink = share.shareLink;

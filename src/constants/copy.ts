@@ -60,6 +60,31 @@ export const COPY = {
         report: "Reportar este audio",
         reportSent: "Gracias. Lo revisamos.",
         reportFailed: "No se pudo enviar el reporte. Intenta luego.",
+        share: "Compartir",
+        shareA11y: (name: string) => `Compartir este audio de ${name}`,
+        shareUnavailable:
+            "Este audio es de antes y no se puede compartir. Prueba con uno nuevo.",
+        shareOffline: "Sin conexión. Intenta compartirlo en un rato.",
+        shareFailed: "No se pudo compartir el audio. Intenta otra vez.",
+    },
+
+    /**
+     * The chat's share gate (src/shareLoop). Says up front what is asked and
+     * what is sent, so nobody feels tricked into spamming their group.
+     */
+    chatGate: {
+        title: "Sigue hablando con los patas",
+        body: "Pásale el último episodio, o uno de sus audios, a alguien y el chat queda libre para siempre. Gratis, sin cuentas.",
+        previewHint: "Lo ven al toque, sin instalar nada.",
+        whatsapp: "Mándalo al grupo",
+        other: "Otras apps",
+        a11yCard: "Comparte el último episodio para seguir chateando",
+        freeLeft: (left: number) =>
+            left === 1
+                ? "Te queda 1 mensaje gratis. Después compartes un audio o un episodio y sigues."
+                : `Te quedan ${left} mensajes gratis. Después compartes un audio o un episodio y sigues.`,
+        unlocked: "Listo, chat libre. Gracias por pasar la voz.",
+        shareFailed: "No se abrió para compartir. Intenta otra vez.",
     },
 
     home: {
@@ -439,8 +464,16 @@ export const COPY = {
         },
         more: "Otras apps",
         sheetTitle: "Manda esta huevada",
-        message: (title: string, clip: string, store: string) =>
-            `😂 "${title}"\n\n${clip}\n\nMás huevadas acá 👉 ${store}`,
+        /**
+         * One link, so WhatsApp draws one preview card: the episode page,
+         * which plays it and offers the app. Two links (YouTube + store) made
+         * WhatsApp preview YouTube and left the store link reading as spam.
+         */
+        message: (title: string, link: string) =>
+            `😂 "${title}"\n\nMíralo acá 👉 ${link}`,
+        /** "(voz IA)" stays in the text: the audio is generated, say so. */
+        voiceNote: (name: string, link: string) =>
+            `🎙️ ${name} me respondió con un audio 😂 (voz IA)\n\nEscúchalo 👉 ${link}`,
     },
 
     promo: {

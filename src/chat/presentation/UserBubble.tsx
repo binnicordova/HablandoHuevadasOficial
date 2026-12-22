@@ -7,7 +7,8 @@ import {useTheme} from "@/theme/colors";
 
 type Props = {
     message: ChatMessage;
-    onRetry: (id: string) => void;
+    /** Absent while the share gate is closed: the bubble just shows "failed". */
+    onRetry?: (id: string) => void;
 };
 
 export const UserBubble = ({message, onRetry}: Props) => {
@@ -27,7 +28,7 @@ export const UserBubble = ({message, onRetry}: Props) => {
                     {message.text}
                 </Text>
             </View>
-            {failed ? (
+            {failed && onRetry ? (
                 <Pressable
                     onPress={() => onRetry(message.id)}
                     accessibilityRole="button"

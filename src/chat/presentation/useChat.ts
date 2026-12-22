@@ -6,6 +6,7 @@ import {
     isFromVoice,
     newMessageId,
     normalizeDraft,
+    noteFileOf,
     toHistory,
     trimMessages,
 } from "@/chat/domain/message";
@@ -30,6 +31,14 @@ import {
     VOICE_API_URL,
 } from "@/constants/env";
 import {track} from "@/services/analytics";
+import {shareVoiceNote} from "@/utils/share";
+
+export type ShareNoteOutcome =
+    | "shared"
+    | "cancelled"
+    | "unavailable"
+    | "offline"
+    | "failed";
 
 const FAILURE_COPY = {
     offline: COPY.chat.offline,
@@ -49,7 +58,12 @@ export const CHAT_AVAILABLE =
  * in-flight bits, who is recording and the banner line, are screen state and
  * start clean every launch.
  */
-export const useChat = () => {
+type UseChatOptions = {
+    /** Called once per message that got at least one voice reply. */
+    onAnswered?: () => void;
+};
+
+export const useChat = ({onAnswered}: UseChatOptions = {}) => {
     const [messages, setMessages] = useAtom(chatMessagesAtom);
     const [voices, setVoices] = useAtom(cachedVoicesAtom);
     const [selectedIds, setSelectedIds] = useAtom(selectedVoiceIdsAtom);
@@ -60,6 +74,9 @@ export const useChat = () => {
     const alive = useRef(true);
     const latest = useRef(messages);
     latest.current = messages;
+    // A ref, so a new callback each render does not rebuild `exchange`.
+    const answered = useRef(onAnswered);
+    answered.current = onAnswered;
 
     const {voiceApi, writer, audio} = useMemo(
         () => ({
@@ -154,6 +171,7 @@ export const useChat = () => {
                     replies: result.replies,
                     ms: Date.now() - startedAt,
                 });
+                if (result.replies > 0) answered.current?.();
                 const {kept, dropped} = trimMessages(latest.current);
                 if (dropped.length > 0) {
                     setMessages(kept);
@@ -208,6 +226,33 @@ export const useChat = () => {
         await audio.clear();
     }, [audio, setMessages]);
 
+    /**
+     * Publishes the note, then opens the share sheet with its link. The
+     * outcome tells the screen what to say; "cancelled" needs no word.
+     */
+    const shareNote = useCallback(
+        async (message: ChatMessage): Promise<ShareNoteOutcome> => {
+            const file = noteFileOf(message);
+            let outcome: ShareNoteOutcome;
+            if (!file) {
+                outcome = "unavailable";
+            } else {
+                const published = await voiceApi.share(file);
+                outcome = published.ok
+                    ? (await shareVoiceNote(
+                          message.name ?? message.speaker,
+                          published.id
+                      ))
+                        ? "shared"
+                        : "cancelled"
+                    : published.reason;
+            }
+            track({name: "voice_share", speaker: message.speaker, outcome});
+            return outcome;
+        },
+        [voiceApi]
+    );
+
     const report = useCallback(
         async (message: ChatMessage): Promise<boolean> => {
             if (!isFromVoice(message)) return false;
@@ -238,5 +283,6 @@ export const useChat = () => {
         retry,
         clear,
         report,
+        shareNote,
     };
 };

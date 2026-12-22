@@ -8,6 +8,16 @@ export interface BlobStore {
     read(path: string): Promise<Buffer | null>;
     /** A read stream, or null when the object does not exist. */
     stream(path: string): Promise<{stream: Readable; size: number} | null>;
+    write(
+        path: string,
+        contents: Buffer | string,
+        options: WriteOptions
+    ): Promise<void>;
+}
+
+export interface WriteOptions {
+    contentType: string;
+    cacheControl?: string;
 }
 
 export class StorageBlobStore implements BlobStore {
@@ -24,6 +34,20 @@ export class StorageBlobStore implements BlobStore {
         if (!exists) return null;
         const [contents] = await file.download();
         return contents;
+    }
+
+    async write(
+        path: string,
+        contents: Buffer | string,
+        options: WriteOptions
+    ) {
+        await this.bucket.file(path).save(contents, {
+            resumable: false,
+            contentType: options.contentType,
+            metadata: options.cacheControl
+                ? {cacheControl: options.cacheControl}
+                : undefined,
+        });
     }
 
     async stream(path: string) {

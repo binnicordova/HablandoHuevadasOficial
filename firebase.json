@@ -45,6 +45,22 @@
         "cleanUrls": true,
         "trailingSlash": false,
         "ignore": ["**/.*"],
+        "rewrites": [
+            {
+                "source": "/video/**",
+                "function": {
+                    "functionId": "shareLink",
+                    "region": "us-east1"
+                }
+            },
+            {
+                "source": "/nota/**",
+                "function": {
+                    "functionId": "shareLink",
+                    "region": "us-east1"
+                }
+            }
+        ],
         "headers": [
             {
                 "source": "**",

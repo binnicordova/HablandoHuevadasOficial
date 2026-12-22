@@ -32,6 +32,7 @@ import {Icon} from "@/components/Icon/Icon";
 import {Text} from "@/components/Text/Text";
 import {COPY} from "@/constants/copy";
 import {HIT_SLOP, RADII, SPACE, TAB_BAR_HEIGHT} from "@/constants/theme";
+import {ChatGateCard, FREE_MESSAGES, useShareGate} from "@/shareLoop";
 import {useTheme} from "@/theme/colors";
 
 /**
@@ -102,7 +103,11 @@ export const ChatScreen = () => {
     const insets = useSafeAreaInsets();
     const screenRef = useRef<ViewInstance>(null);
     const {overlap, measure} = useKeyboardOverlap(screenRef);
-    const chat = useChat();
+    const gate = useShareGate();
+    const chat = useChat({onAnswered: gate.onAnswered});
+    const locked = gate.view.phase === "locked" && gate.episode !== null;
+    // A failed message must not slip past a closed gate through "retry".
+    const retry = locked ? undefined : chat.retry;
     const playback = usePlayback(chat.messages);
 
     // Newest first: an inverted list keeps the latest message in view as
@@ -126,6 +131,25 @@ export const ChatScreen = () => {
                 ]
             ),
         [chat]
+    );
+
+    const shareNote = useCallback(
+        async (message: ChatMessage) => {
+            const outcome = await chat.shareNote(message);
+            if (outcome === "shared") {
+                gate.markShared();
+                return;
+            }
+            if (outcome === "cancelled") return;
+            Alert.alert(
+                outcome === "unavailable"
+                    ? COPY.chat.shareUnavailable
+                    : outcome === "offline"
+                      ? COPY.chat.shareOffline
+                      : COPY.chat.shareFailed
+            );
+        },
+        [chat, gate]
     );
 
     const confirmReport = useCallback(
@@ -168,13 +192,15 @@ export const ChatScreen = () => {
                     progress={playback.progress}
                     onToggle={playback.toggle}
                     onReport={confirmReport}
+                    onShare={shareNote}
                 />
             ) : (
-                <UserBubble message={item} onRetry={chat.retry} />
+                <UserBubble message={item} onRetry={retry} />
             ),
         [
-            chat.retry,
+            retry,
             confirmReport,
+            shareNote,
             playback.currentId,
             playback.playing,
             playback.progress,
@@ -312,7 +338,32 @@ export const ChatScreen = () => {
             ) : null}
 
             <View style={{paddingBottom: composerBottom}}>
-                <Composer busy={chat.busy} onSend={chat.send} />
+                {locked && gate.episode ? (
+                    <ChatGateCard episode={gate.episode} onShare={gate.share} />
+                ) : (
+                    <>
+                        {gate.justUnlocked ? (
+                            <Text
+                                variant="caption"
+                                tone="accent"
+                                style={styles.gateLine}
+                                accessibilityLiveRegion="polite"
+                            >
+                                {COPY.chatGate.unlocked}
+                            </Text>
+                        ) : gate.view.phase === "free" &&
+                          gate.view.left < FREE_MESSAGES ? (
+                            <Text
+                                variant="caption"
+                                tone="muted"
+                                style={styles.gateLine}
+                            >
+                                {COPY.chatGate.freeLeft(gate.view.left)}
+                            </Text>
+                        ) : null}
+                        <Composer busy={chat.busy} onSend={chat.send} />
+                    </>
+                )}
             </View>
         </View>
     );
@@ -346,4 +397,5 @@ const styles = StyleSheet.create({
     empty: {flex: 1, justifyContent: "center"},
     recording: {paddingBottom: SPACE.sm},
     banner: {paddingHorizontal: SPACE.md, paddingTop: SPACE.xs},
+    gateLine: {paddingHorizontal: SPACE.md, paddingTop: SPACE.xs},
 });

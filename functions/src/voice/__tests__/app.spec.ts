@@ -1,6 +1,7 @@
 import type {AddressInfo} from "node:net";
 import {afterEach, describe, expect, it} from "vitest";
 import {createApp} from "../http/app";
+import {StorageVoiceRegistry} from "../services/voices";
 import {makeDeps} from "./fakes";
 
 const INSTALL = "a".repeat(24);
@@ -170,5 +171,78 @@ describe("audio and reports", () => {
             speaker: "jorge",
             install: "aaaaaaaa",
         });
+    });
+});
+
+describe("POST /v1/share", () => {
+    const speakAndShare = async () => {
+        const served = await serve();
+        const spoken = (await (
+            await served.call("/v1/speak", {
+                body: {voice: "ricardo-sample", text: "Oe causa, ya fue"},
+            })
+        ).json()) as {audioUrl: string};
+        const file = spoken.audioUrl.split("/").pop() ?? "";
+        return {...served, file, hash: file.replace(/\.m4a$/, "")};
+    };
+
+    it("records who said what next to every voiced note", async () => {
+        const {ctx, hash} = await speakAndShare();
+        expect(
+            JSON.parse(String(ctx.blobs.files.get(`audio/${hash}.json`)))
+        ).toEqual({
+            voice: "ricardo-sample",
+            name: "Ricardo",
+            text: "Oe causa, ya fue",
+        });
+    });
+
+    it("publishes the note under public/ with the recorded text", async () => {
+        const {ctx, call, file, hash} = await speakAndShare();
+        const res = await call("/v1/share", {body: {file}});
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({id: hash});
+        expect(
+            String(ctx.blobs.files.get(`public/notes/${hash}.m4a`))
+        ).toContain("audio:ricardo-sample:Oe causa, ya fue");
+        expect(ctx.blobs.types.get(`public/notes/${hash}.m4a`)).toMatchObject({
+            contentType: "audio/mp4",
+        });
+        expect(
+            JSON.parse(String(ctx.blobs.files.get(`public/notes/${hash}.json`)))
+        ).toMatchObject({name: "Ricardo", text: "Oe causa, ya fue"});
+    });
+
+    it("is idempotent", async () => {
+        const {call, file} = await speakAndShare();
+        expect((await call("/v1/share", {body: {file}})).status).toBe(200);
+        expect((await call("/v1/share", {body: {file}})).status).toBe(200);
+    });
+
+    it("refuses notes it never voiced and malformed names", async () => {
+        const {ctx, call} = await serve();
+        const unknown = `${"a".repeat(64)}.m4a`;
+        // Audio without a record (voiced before records existed).
+        ctx.blobs.put(`audio/${unknown}`);
+        expect((await call("/v1/share", {body: {file: unknown}})).status).toBe(
+            404
+        );
+        expect(
+            (await call("/v1/share", {body: {file: "../voices/x.m4a"}})).status
+        ).toBe(400);
+        expect(
+            [...ctx.blobs.files.keys()].some((k) => k.startsWith("public/"))
+        ).toBe(false);
+    });
+
+    it("refuses a note whose voice was withdrawn", async () => {
+        const {ctx, call, file} = await speakAndShare();
+        for (const key of [...ctx.blobs.files.keys()]) {
+            if (key.startsWith("voices/ricardo-sample/"))
+                ctx.blobs.files.delete(key);
+        }
+        // The registry caches its list for a few minutes; start a fresh one.
+        ctx.deps.voices = new StorageVoiceRegistry(ctx.blobs);
+        expect((await call("/v1/share", {body: {file}})).status).toBe(410);
     });
 });
